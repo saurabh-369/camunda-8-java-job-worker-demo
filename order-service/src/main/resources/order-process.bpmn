@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+                  xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
+                  xmlns:dc="http://www.omg.org/spec/DD/20100524/DC"
+                  xmlns:di="http://www.omg.org/spec/DD/20100524/DI"
+                  xmlns:zeebe="http://camunda.org/schema/zeebe/1.0"
+                  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                  id="Definitions_OrderDemo"
+                  targetNamespace="http://camunda.example/order-demo">
+  <bpmn:process id="order-processing" name="Order Processing Workflow" isExecutable="true">
+    <bpmn:startEvent id="StartEvent_OrderReceived" name="Order received">
+      <bpmn:outgoing>Flow_Start_Validate</bpmn:outgoing>
+    </bpmn:startEvent>
+
+    <bpmn:serviceTask id="Task_ValidateOrder" name="Validate order">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="validate-order" retries="3" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Start_Validate</bpmn:incoming>
+      <bpmn:outgoing>Flow_Validate_Gateway</bpmn:outgoing>
+    </bpmn:serviceTask>
+
+    <bpmn:exclusiveGateway id="Gateway_OrderValid" name="Is order valid?" default="Flow_InvalidOrder">
+      <bpmn:incoming>Flow_Validate_Gateway</bpmn:incoming>
+      <bpmn:outgoing>Flow_ValidOrder</bpmn:outgoing>
+      <bpmn:outgoing>Flow_InvalidOrder</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+
+    <bpmn:userTask id="Task_ReviewOrder" name="Review order in Tasklist">
+      <bpmn:extensionElements>
+        <zeebe:userTask />
+        <zeebe:assignmentDefinition assignee="demo" />
+        <zeebe:formDefinition formId="order-review-form" bindingType="deployment" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_ValidOrder</bpmn:incoming>
+      <bpmn:outgoing>Flow_Review_ApprovalGateway</bpmn:outgoing>
+    </bpmn:userTask>
+
+    <bpmn:exclusiveGateway id="Gateway_ApprovalDecision" name="Approved?" default="Flow_ReviewerRejected">
+      <bpmn:incoming>Flow_Review_ApprovalGateway</bpmn:incoming>
+      <bpmn:outgoing>Flow_ReviewerApproved</bpmn:outgoing>
+      <bpmn:outgoing>Flow_ReviewerRejected</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+
+    <bpmn:serviceTask id="Task_ProcessOrder" name="Process order">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="process-order" retries="3" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_ReviewerApproved</bpmn:incoming>
+      <bpmn:outgoing>Flow_Process_Completed</bpmn:outgoing>
+    </bpmn:serviceTask>
+
+    <bpmn:endEvent id="EndEvent_OrderCompleted" name="Order completed">
+      <bpmn:incoming>Flow_Process_Completed</bpmn:incoming>
+    </bpmn:endEvent>
+
+    <bpmn:endEvent id="EndEvent_OrderRejected" name="Order rejected">
+      <bpmn:incoming>Flow_InvalidOrder</bpmn:incoming>
+      <bpmn:incoming>Flow_ReviewerRejected</bpmn:incoming>
+    </bpmn:endEvent>
+
+    <bpmn:sequenceFlow id="Flow_Start_Validate" sourceRef="StartEvent_OrderReceived" targetRef="Task_ValidateOrder" />
+    <bpmn:sequenceFlow id="Flow_Validate_Gateway" sourceRef="Task_ValidateOrder" targetRef="Gateway_OrderValid" />
+    <bpmn:sequenceFlow id="Flow_ValidOrder" sourceRef="Gateway_OrderValid" targetRef="Task_ReviewOrder">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">= isValid</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_InvalidOrder" sourceRef="Gateway_OrderValid" targetRef="EndEvent_OrderRejected" />
+    <bpmn:sequenceFlow id="Flow_Review_ApprovalGateway" sourceRef="Task_ReviewOrder" targetRef="Gateway_ApprovalDecision" />
+    <bpmn:sequenceFlow id="Flow_ReviewerApproved" sourceRef="Gateway_ApprovalDecision" targetRef="Task_ProcessOrder">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">= reviewDecision = "APPROVE"</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_ReviewerRejected" sourceRef="Gateway_ApprovalDecision" targetRef="EndEvent_OrderRejected" />
+    <bpmn:sequenceFlow id="Flow_Process_Completed" sourceRef="Task_ProcessOrder" targetRef="EndEvent_OrderCompleted" />
+  </bpmn:process>
+
+  <bpmndi:BPMNDiagram id="BPMNDiagram_OrderDemo">
+    <bpmndi:BPMNPlane id="BPMNPlane_OrderDemo" bpmnElement="order-processing">
+      <bpmndi:BPMNShape id="Shape_Start" bpmnElement="StartEvent_OrderReceived"><dc:Bounds x="120" y="180" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Validate" bpmnElement="Task_ValidateOrder"><dc:Bounds x="210" y="158" width="120" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_ValidGateway" bpmnElement="Gateway_OrderValid" isMarkerVisible="true"><dc:Bounds x="390" y="173" width="50" height="50" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Review" bpmnElement="Task_ReviewOrder"><dc:Bounds x="510" y="158" width="140" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_ApprovalGateway" bpmnElement="Gateway_ApprovalDecision" isMarkerVisible="true"><dc:Bounds x="710" y="173" width="50" height="50" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Process" bpmnElement="Task_ProcessOrder"><dc:Bounds x="830" y="158" width="120" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Completed" bpmnElement="EndEvent_OrderCompleted"><dc:Bounds x="1030" y="180" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Rejected" bpmnElement="EndEvent_OrderRejected"><dc:Bounds x="720" y="340" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Edge_Start_Validate" bpmnElement="Flow_Start_Validate"><di:waypoint x="156" y="198" /><di:waypoint x="210" y="198" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Validate_Gateway" bpmnElement="Flow_Validate_Gateway"><di:waypoint x="330" y="198" /><di:waypoint x="390" y="198" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_ValidOrder" bpmnElement="Flow_ValidOrder"><di:waypoint x="440" y="198" /><di:waypoint x="510" y="198" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_InvalidOrder" bpmnElement="Flow_InvalidOrder"><di:waypoint x="415" y="223" /><di:waypoint x="415" y="358" /><di:waypoint x="720" y="358" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Review_Approval" bpmnElement="Flow_Review_ApprovalGateway"><di:waypoint x="650" y="198" /><di:waypoint x="710" y="198" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Approved" bpmnElement="Flow_ReviewerApproved"><di:waypoint x="760" y="198" /><di:waypoint x="830" y="198" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_ReviewerRejected" bpmnElement="Flow_ReviewerRejected"><di:waypoint x="735" y="223" /><di:waypoint x="735" y="340" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Process_Completed" bpmnElement="Flow_Process_Completed"><di:waypoint x="950" y="198" /><di:waypoint x="1030" y="198" /></bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

@@ -1,0 +1,44 @@
+{
+  "components": [
+    {
+      "id": "Field_OrderId",
+      "key": "orderId",
+      "label": "Order ID",
+      "type": "textfield",
+      "readonly": true,
+      "layout": { "row": "Row_OrderId", "columns": null }
+    },
+    {
+      "id": "Field_Amount",
+      "key": "amount",
+      "label": "Order amount",
+      "type": "number",
+      "readonly": true,
+      "layout": { "row": "Row_Amount", "columns": null }
+    },
+    {
+      "id": "Field_ReviewDecision",
+      "key": "reviewDecision",
+      "label": "Review decision",
+      "type": "radio",
+      "values": [
+        { "label": "Approve order", "value": "APPROVE" },
+        { "label": "Reject order", "value": "REJECT" }
+      ],
+      "validate": { "required": true },
+      "layout": { "row": "Row_ReviewDecision", "columns": null }
+    },
+    {
+      "id": "Field_ReviewComments",
+      "key": "reviewComments",
+      "label": "Review comments",
+      "type": "textarea",
+      "description": "Add a short reason for your decision.",
+      "layout": { "row": "Row_ReviewComments", "columns": null }
+    }
+  ],
+  "type": "default",
+  "id": "order-review-form",
+  "executionPlatform": "Camunda Cloud",
+  "executionPlatformVersion": "8.9.0"
+}
